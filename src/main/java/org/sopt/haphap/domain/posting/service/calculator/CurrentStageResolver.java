@@ -4,6 +4,7 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.sopt.haphap.domain.posting.code.PostingErrorCode;
@@ -70,9 +71,21 @@ public class CurrentStageResolver {
             }
             result.put(posting.getId(), isFinalPassConfirmed(current)
                     ? current.getName()
-                    : previousStageName(stagesByPostingId.getOrDefault(posting.getId(), List.of()), current));
+                    : previousStage(stagesByPostingId.getOrDefault(posting.getId(), List.of()), current)
+                            .map(PostingStageFlatProjection::getName)
+                            .orElse(current.getName()));
         }
         return result;
+    }
+
+    // 화면 [현재 전형]의 순서 (후속 전형 판정용). stages는 그 공고의 전형 목록
+    public int resolveCurrentStageOrderIndex(PostingStage current, List<PostingStageFlatProjection> stages) {
+        if (isFinalPassConfirmed(current)) {
+            return current.getOrderIndex();
+        }
+        return previousStage(stages, current)
+                .map(PostingStageFlatProjection::getOrderIndex)
+                .orElse(current.getOrderIndex());
     }
 
     // 최종합격의 movedAt은 최종합격 승인 시각이라, 기록돼 있으면 최종합격 자신이 확정된 것
@@ -80,13 +93,12 @@ public class CurrentStageResolver {
         return current.getStageType() == StageType.FINAL_PASS && current.getMovedAt() != null;
     }
 
-    // currentStage 바로 앞 순서 전형. 앞 전형이 없으면(첫 전형) currentStage 자신
-    private String previousStageName(List<PostingStageFlatProjection> stages, PostingStage current) {
+    // currentStage 바로 앞 순서 전형. 앞 전형이 없으면(첫 전형) empty → 호출부에서 currentStage 자신을 쓴다
+    private Optional<PostingStageFlatProjection> previousStage(List<PostingStageFlatProjection> stages,
+                                                              PostingStage current) {
         return stages.stream()
                 .filter(stage -> stage.getOrderIndex() < current.getOrderIndex())
-                .max(Comparator.comparingInt(PostingStageFlatProjection::getOrderIndex))
-                .map(PostingStageFlatProjection::getName)
-                .orElse(current.getName());
+                .max(Comparator.comparingInt(PostingStageFlatProjection::getOrderIndex));
     }
 
     private Posting findPosting(Long postingId) {
