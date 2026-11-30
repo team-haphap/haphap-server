@@ -1,7 +1,6 @@
 package org.sopt.haphap.domain.posting.service;
 
 import jakarta.transaction.Transactional;
-import java.time.LocalDateTime;
 import lombok.RequiredArgsConstructor;
 import org.sopt.haphap.domain.posting.code.PostingErrorCode;
 import org.sopt.haphap.domain.posting.domain.Posting;
@@ -10,6 +9,7 @@ import org.sopt.haphap.domain.posting.dto.request.PostingStageCreateRequest;
 import org.sopt.haphap.domain.posting.dto.response.PostingStageAdminResponse;
 import org.sopt.haphap.domain.posting.repository.PostingRepository;
 import org.sopt.haphap.domain.posting.repository.PostingStageRepository;
+import org.sopt.haphap.domain.posting.service.transition.CurrentStageMover;
 import org.sopt.haphap.global.exception.CustomException;
 import org.springframework.stereotype.Service;
 
@@ -19,6 +19,7 @@ public class AdminPostingStageService {
 
     private final PostingRepository postingRepository;
     private final PostingStageRepository postingStageRepository;
+    private final CurrentStageMover currentStageMover;
 
     @Transactional
     public PostingStageAdminResponse createStage(Long postingId, PostingStageCreateRequest request) {
@@ -41,8 +42,7 @@ public class AdminPostingStageService {
     // orderIndex는 생성 순서와 무관하게(1번을 나중에 등록해도) 값 자체로만 판단한다.
     private void initializeCurrentStageIfFirst(Posting posting, PostingStage stage) {
         if (stage.getOrderIndex() == 1 && posting.getCurrentStage() == null) {
-            stage.markMoved(LocalDateTime.now());
-            posting.moveCurrentStageTo(stage);
+            currentStageMover.moveTo(posting, stage);
         }
     }
 }

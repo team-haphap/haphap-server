@@ -18,8 +18,8 @@ import org.springframework.stereotype.Component;
  * (건너뛰기·역행은 orderIndex 인접성으로 막음 — 이전/후속 전형에 대한 승인은 무시하고 운영진 수동 이동 대상으로 남긴다).
  *
  * 최종합격(FINAL_PASS)은 그 다음이 없어서 "전진"할 곳이 없다. 대신 FINAL_PASS 자신의 합격이 승인되는
- * 순간을 "진짜 최종합격 확정 시각"으로 movedAt에 다시 찍어둔다 — Posting.isClosed()의 +4일 마감 카운트다운이
- * 이 시각을 기준으로 도니까, 여기서 놓치면 아무도 최종합격 안 났는데 마감돼버리는 문제가 생긴다.
+ * 순간을 "진짜 최종합격 확정 시각"으로 movedAt에 찍어둔다 — Posting.isClosed()의 +4일 마감 카운트다운이
+ * 이 시각을 기준으로 돈다 (최종합격에 도착만 해서는 찍지 않음, CurrentStageMover 참고).
  *
  * currentStage가 아직 없는 공고(초기화 전)는 건드리지 않는다.
  */
@@ -30,6 +30,7 @@ public class StageTransitionAdvancer {
 
     private final PostingRepository postingRepository;
     private final PostingStageRepository postingStageRepository;
+    private final CurrentStageMover currentStageMover;
 
     @EventListener
     public void onApproved(RegistrationApprovedEvent e) {
@@ -61,8 +62,7 @@ public class StageTransitionAdvancer {
     }
 
     private void advance(Posting posting, PostingStage next) {
-        next.markMoved(LocalDateTime.now());
-        posting.moveCurrentStageTo(next);
+        currentStageMover.moveTo(posting, next);
         log.info("전형 이동: postingId={}, nextStageId={}({})", posting.getId(), next.getId(), next.getStageType());
     }
 

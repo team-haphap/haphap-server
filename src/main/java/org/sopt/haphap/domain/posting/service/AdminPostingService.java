@@ -1,7 +1,6 @@
 package org.sopt.haphap.domain.posting.service;
 
 import jakarta.transaction.Transactional;
-import java.time.LocalDateTime;
 import lombok.RequiredArgsConstructor;
 import org.sopt.haphap.domain.posting.code.PostingErrorCode;
 import org.sopt.haphap.domain.posting.domain.Category;
@@ -16,6 +15,7 @@ import org.sopt.haphap.domain.posting.repository.CategoryRepository;
 import org.sopt.haphap.domain.posting.repository.CompanyRepository;
 import org.sopt.haphap.domain.posting.repository.PostingRepository;
 import org.sopt.haphap.domain.posting.repository.PostingStageRepository;
+import org.sopt.haphap.domain.posting.service.transition.CurrentStageMover;
 import org.sopt.haphap.domain.search.indexing.PostingSearchIndexEvent;
 import org.sopt.haphap.global.exception.CustomException;
 import org.springframework.context.ApplicationEventPublisher;
@@ -30,6 +30,7 @@ public class AdminPostingService {
     private final CompanyRepository companyRepository;
     private final PostingStageRepository postingStageRepository;
     private final ApplicationEventPublisher eventPublisher;
+    private final CurrentStageMover currentStageMover;
 
     @Transactional
     public PostingAdminResponse createPosting(PostingCreateRequest request) {
@@ -71,8 +72,7 @@ public class AdminPostingService {
             throw new CustomException(PostingErrorCode.STAGE_NOT_IN_POSTING);
         }
 
-        stage.markMoved(LocalDateTime.now());
-        posting.moveCurrentStageTo(stage);
+        currentStageMover.moveTo(posting, stage);
         return PostingCurrentStageResponse.from(posting);
     }
 }

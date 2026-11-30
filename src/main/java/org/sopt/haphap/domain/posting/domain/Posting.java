@@ -46,7 +46,7 @@ public class Posting extends BaseEntity {
 
     // "발표를 기다리는 중인 전형"을 가리키는 영속 상태 포인터 (아직 확정 안 됨).
     // 공고 등록 시 첫 전형으로 초기화되고, 이 전형 자신의 합격 인증이 승인되면 다음 전형으로 전진한다
-    // (StageTransitionAdvancer). movedAt은 "그 전형을 기다리기 시작한 시각".
+    // (StageTransitionAdvancer). movedAt은 "그 전형을 기다리기 시작한 시각" (최종합격만 예외: 최종합격 승인 시각).
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "current_stage_id")
     private PostingStage currentStage;
@@ -87,7 +87,8 @@ public class Posting extends BaseEntity {
         this.currentStage = nextStage;
     }
 
-    // 최종합격 자신의 합격 인증이 승인된 시각(movedAt, StageTransitionAdvancer가 재기록) 기준 +4일.
+    // 최종합격 자신의 합격 인증이 승인된 시각(movedAt, 승인될 때마다 StageTransitionAdvancer가 재기록) 기준 +4일.
+    // 최종합격에 도착했어도 승인 전이면 movedAt이 비어 있어 마감 카운트가 시작되지 않는다 (CurrentStageMover).
     // (예: 9/23 최종합격 확정 → 9/27 00:00 마감)
     public boolean isClosed() {
         if (currentStage == null || currentStage.getStageType() != StageType.FINAL_PASS) {
@@ -95,7 +96,7 @@ public class Posting extends BaseEntity {
         }
         LocalDateTime movedAt = currentStage.getMovedAt();
         if (movedAt == null) {
-            return false;   // 이동 시각 미기록 → 안전하게 유예
+            return false;   // 최종합격 승인 전 → 마감 카운트 시작 전
         }
         LocalDateTime closesAt = movedAt.toLocalDate().plusDays(CLOSE_AFTER_DAYS).atStartOfDay();
         return !LocalDateTime.now().isBefore(closesAt);
