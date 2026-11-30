@@ -1,77 +1,36 @@
 package org.sopt.haphap.domain.home.service;
 
 import java.util.List;
-import java.util.Map;
-import java.util.stream.Collectors;
-import lombok.RequiredArgsConstructor;
 import org.sopt.haphap.domain.home.dto.response.RecentViewResponse;
 import org.sopt.haphap.domain.posting.domain.Posting;
 import org.sopt.haphap.domain.posting.domain.PostingStage;
-import org.sopt.haphap.domain.posting.domain.StageType;
-import org.sopt.haphap.domain.posting.dto.projection.PostingStageFlatProjection;
-import org.sopt.haphap.domain.posting.repository.PostingStageRepository;
 import org.sopt.haphap.domain.posting.service.support.PostingAggregate;
 import org.springframework.stereotype.Component;
 
 /**
- * 홈 화면 공고 카드 공통 조립 로직: D-day는 currentStage 자신이 아니라 다음 전형(next) 기준.
- * [최근 조회한 공고]/[지금 많이 보는 공고]에서 공유.
- * 다음 전형 조회는 postingId별 개별 쿼리(N+1) 대신 findFlatByPostingIds로 한 번에 배치 조회한다.
+ * 홈 화면 공고 카드 공통 조립 로직. [최근 조회한 공고]/[지금 많이 보는 공고]에서 공유.
+ * D-day 칩은 공고 리스트와 같은 Posting.resolveDisplay() 기준 — 발표 대기 중인 전형(currentStage),
+ * 즉 화면의 [현재 전형] 다음 전형이다 (첫 전형이 승인되기 전에는 첫 전형 자신).
+ * 시작 전(currentStage 없음) 공고는 칩을 표시하지 않는다.
  */
 @Component
-@RequiredArgsConstructor
 public class HomeCardAssembler {
 
-    private static final String CLOSED_LABEL = "마감";
-
-    private final PostingStageRepository postingStageRepository;
-
     public List<RecentViewResponse> assemble(List<Posting> postings, PostingAggregate agg) {
-        Map<Long, List<PostingStageFlatProjection>> stagesByPostingId = loadStages(postings);
         return postings.stream()
-                .map(posting -> assembleOne(posting, agg.companyImageUrl(posting.getId()), stagesByPostingId))
+                .map(posting -> assembleOne(posting, agg.companyImageUrl(posting.getId())))
                 .toList();
     }
 
-    private Map<Long, List<PostingStageFlatProjection>> loadStages(List<Posting> postings) {
-        List<Long> postingIds = postings.stream()
-                .filter(posting -> !posting.isClosed())
-                .map(Posting::getId)
-                .toList();
-        if (postingIds.isEmpty()) {
-            return Map.of();
-        }
-        return postingStageRepository.findFlatByPostingIds(postingIds).stream()
-                .collect(Collectors.groupingBy(PostingStageFlatProjection::getPostingId));
-    }
-
-    private RecentViewResponse assembleOne(
-            Posting posting, String logoImageUrl, Map<Long, List<PostingStageFlatProjection>> stagesByPostingId) {
-        String nextStageName = null;
-        String dDayLabel = null;
-
-        if (posting.isClosed()) {
-            dDayLabel = CLOSED_LABEL;
-        } else {
-            PostingStage current = posting.getCurrentStage();
-            if (current != null && current.getStageType() != StageType.FINAL_PASS) {
-                int nextOrderIndex = current.getOrderIndex() + 1;
-                PostingStageFlatProjection next = stagesByPostingId
-                        .getOrDefault(posting.getId(), List.of()).stream()
-                        .filter(stage -> stage.getOrderIndex() == nextOrderIndex)
-                        .findFirst()
-                        .orElse(null);
-                if (next != null) {
-                    nextStageName = next.getName();
-                    dDayLabel = Posting.dDayLabelFor(next.getExpectedAnnouncementDate());
-                }
-            }
-        }
+    private RecentViewResponse assembleOne(Posting posting, String logoImageUrl) {
+        Posting.StageDisplay display = posting.resolveDisplay();
+        PostingStage stage = display.stage();
+        String dDayLabel = (display.closed() || stage != null) ? display.label() : null;
 
         return new RecentViewResponse(
                 posting.getId(), posting.getCompany().getName(), posting.getTitle(),
                 posting.getCategory().getName(),
                 //posting.getPosition(),
-                nextStageName, dDayLabel, logoImageUrl);
+                stage == null ? null : stage.getName(), dDayLabel, logoImageUrl);
     }
 }
