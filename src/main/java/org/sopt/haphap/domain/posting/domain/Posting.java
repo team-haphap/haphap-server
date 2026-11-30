@@ -87,7 +87,7 @@ public class Posting extends BaseEntity {
         this.currentStage = nextStage;
     }
 
-    // 최종합격 자신의 합격 인증이 승인된 시각(movedAt, 승인될 때마다 StageTransitionAdvancer가 재기록) 기준 +4일.
+    // 최종합격 자신의 합격 인증이 처음 승인된 시각(movedAt, StageTransitionAdvancer가 기록) 기준 +4일.
     // 최종합격에 도착했어도 승인 전이면 movedAt이 비어 있어 마감 카운트가 시작되지 않는다 (CurrentStageMover).
     // (예: 9/23 최종합격 확정 → 9/27 00:00 마감)
     public boolean isClosed() {

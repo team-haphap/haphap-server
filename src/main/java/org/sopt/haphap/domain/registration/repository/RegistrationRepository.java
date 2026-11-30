@@ -186,15 +186,15 @@ public interface RegistrationRepository extends JpaRepository<Registration, Long
         """)
     boolean existsApprovedPass(@Param("postingId") Long postingId, @Param("stageId") Long stageId);
 
-    // 최종합격 도착 시 마감 기산점: 이 (공고,전형)의 마지막 합격 승인 시각 (없으면 null)
+    // 최종합격 도착 시 마감 기산점: 이 (공고,전형)의 첫 합격 승인 시각 (없으면 null)
     @Query("""
-        SELECT MAX(r.verificationResolvedAt)
+        SELECT MIN(r.verificationResolvedAt)
         FROM Registration r
         WHERE r.posting.id = :postingId AND r.stage.id = :stageId
           AND r.result = org.sopt.haphap.domain.registration.domain.RegistrationResult.PASS
           AND r.verificationStatus = org.sopt.haphap.domain.registration.domain.RegistrationVerificationStatus.APPROVED
         """)
-    LocalDateTime findLatestApprovedPassResolvedAt(@Param("postingId") Long postingId, @Param("stageId") Long stageId);
+    LocalDateTime findFirstApprovedPassResolvedAt(@Param("postingId") Long postingId, @Param("stageId") Long stageId);
 
     // 홈 [내 지원]: 이 유저가 "유효한" 결과를 등록한 공고 id를, 그 공고에 마지막으로 활동한 시각(=최근 상태 등록) 최신순으로.
     // 합격은 운영진 승인 전까지는 등록한 결과로 안 침 (승인되는 순간 approve()가 updatedAt을 갱신해서 그때부터 반영됨).
