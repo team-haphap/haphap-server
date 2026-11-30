@@ -1,6 +1,7 @@
 package org.sopt.haphap.domain.home.service;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import lombok.RequiredArgsConstructor;
 import org.sopt.haphap.domain.home.dto.response.MyApplicationListResponse;
@@ -10,6 +11,7 @@ import org.sopt.haphap.domain.posting.domain.Posting;
 import org.sopt.haphap.domain.posting.domain.PostingStage;
 import org.sopt.haphap.domain.posting.domain.StageType;
 import org.sopt.haphap.domain.posting.repository.PostingStageRepository;
+import org.sopt.haphap.domain.posting.service.calculator.CurrentStageResolver;
 import org.sopt.haphap.domain.posting.service.support.PostingAggregate;
 import org.sopt.haphap.domain.posting.service.support.PostingAggregateLoader;
 import org.sopt.haphap.domain.registration.repository.RegistrationRepository;
@@ -21,6 +23,7 @@ import org.springframework.transaction.annotation.Transactional;
  * 최신순으로 최대 3개까지. 마감된 공고는 제외.
  *
  * "D-day는 다음 전형 발표 예상일" — 현재 전형(currentStageStatus)과 D-day 기준 전형이 서로 다르다.
+ * 현재 전형은 화면 기준(마지막으로 확정된 전형, CurrentStageResolver)이다.
  */
 @Service
 @RequiredArgsConstructor
@@ -33,6 +36,7 @@ public class MyApplicationService {
     private final RegistrationRepository registrationRepository;
     private final PostingStageRepository postingStageRepository;
     private final PostingAggregateLoader aggregateLoader;
+    private final CurrentStageResolver currentStageResolver;
 
     public MyApplicationListResponse getMyApplications(Long userId) {
         List<Long> postingIds = registrationRepository.findAppliedPostingIdsOrderByLastActivity(userId);
@@ -42,18 +46,22 @@ public class MyApplicationService {
 
         PostingAggregate agg = aggregateLoader.load(postingIds, CompanyImageType.CALENDAR_LOGO);
 
-        List<MyApplicationResponse> result = postingIds.stream()
+        List<Posting> postings = postingIds.stream()
                 .map(agg::posting)
                 .filter(Objects::nonNull)
                 .filter(posting -> !posting.isClosed())
                 .limit(MAX_APPLICATIONS)
-                .map(posting -> toResponse(posting, agg))
+                .toList();
+        Map<Long, String> currentStageNames = currentStageResolver.resolveCurrentStageNames(postings);
+
+        List<MyApplicationResponse> result = postings.stream()
+                .map(posting -> toResponse(posting, currentStageNames.get(posting.getId()), agg))
                 .toList();
 
         return MyApplicationListResponse.from(result);
     }
 
-    private MyApplicationResponse toResponse(Posting posting, PostingAggregate agg) {
+    private MyApplicationResponse toResponse(Posting posting, String currentStageName, PostingAggregate agg) {
         PostingStage current = posting.getCurrentStage();
 
         return new MyApplicationResponse(
@@ -62,7 +70,7 @@ public class MyApplicationService {
                 posting.getTitle(),
                 //posting.getPosition(),
                 posting.getCategory().getName(),
-                current == null ? null : current.getName() + STATUS_SUFFIX,
+                currentStageName == null ? null : currentStageName + STATUS_SUFFIX,
                 resolveNextStageDDay(posting, current),
                 agg.companyImageUrl(posting.getId()));
     }
