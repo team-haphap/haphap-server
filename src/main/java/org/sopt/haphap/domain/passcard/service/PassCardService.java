@@ -30,14 +30,16 @@ import org.springframework.transaction.annotation.Transactional;
 public class PassCardService {
 
     private static final RegistrationVerificationStatus APPROVED = RegistrationVerificationStatus.APPROVED;
+    private static final int UNCONFIRMED_CARD_DAYS = 7;
 
     private final RegistrationRepository registrationRepository;
     private final CompanyImageRepository companyImageRepository;
 
-    /* 앱 실행 시: 아직 확인하지 않은 승인된 합격카드 */
+    /* 앱 실행 시: 최근 7일 이내 승인되었으나 아직 확인하지 않은 합격카드 */
     public UnconfirmedPassCardListResponse getUnconfirmedPassCards(Long userId) {
+        LocalDateTime since = LocalDateTime.now().minusDays(UNCONFIRMED_CARD_DAYS);
         List<PassCardResponse> cards = registrationRepository
-                .findUnconfirmedPassCards(userId, APPROVED).stream()
+                .findUnconfirmedPassCards(userId, APPROVED, since).stream()
                 .map(PassCardResponse::from)
                 .toList();
         return UnconfirmedPassCardListResponse.from(cards);

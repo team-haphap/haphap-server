@@ -1,12 +1,14 @@
 package org.sopt.haphap.domain.mypage.dto.response;
 
+import java.util.List;
 import org.sopt.haphap.domain.registration.projection.PassCertificationCountProjection;
 import org.sopt.haphap.domain.user.entity.User;
 
 public record MyPageSummaryResponse(
         Member member,
         PassCertification passCertification,
-        boolean hasUpcomingAnnouncement   // 이번 주(월~일) 발표 예상 전형이 있는 공고가 하나라도 있는지 (전체 공고 기준)
+        boolean hasUpcomingAnnouncement,   // 이번 주(월~일) 발표 예상 전형이 있는 공고가 하나라도 있는지 (전체 공고 기준)
+        List<Long> recentPassCardIds       // 최근 7일 이내 승인된 합격카드 registrationId 목록
 ) {
 
     public record Member(
@@ -31,7 +33,9 @@ public record MyPageSummaryResponse(
     }
 
     public static MyPageSummaryResponse of(User user, PassCertificationCountProjection counts,
-                                           boolean hasUpcomingAnnouncement) {
-        return new MyPageSummaryResponse(Member.from(user), PassCertification.from(counts), hasUpcomingAnnouncement);
+                                           boolean hasUpcomingAnnouncement,
+                                           List<Long> recentPassCardIds) {
+        return new MyPageSummaryResponse(Member.from(user), PassCertification.from(counts),
+                hasUpcomingAnnouncement, recentPassCardIds);
     }
 }

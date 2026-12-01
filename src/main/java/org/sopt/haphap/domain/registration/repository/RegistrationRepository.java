@@ -199,7 +199,7 @@ public interface RegistrationRepository extends JpaRepository<Registration, Long
         """)
     List<Long> findAppliedPostingIdsOrderByLastActivity(@Param("userId") Long userId);
 
-    // 앱 실행 시 자동 노출용
+    // 앱 실행 시 자동 노출용: 최근 7일 이내 승인된 미확인 합격카드
     @Query("""
         SELECT r FROM Registration r
         JOIN FETCH r.user
@@ -210,11 +210,13 @@ public interface RegistrationRepository extends JpaRepository<Registration, Long
         WHERE r.user.id = :userId
           AND r.verificationStatus = :status
           AND r.passCardConfirmedAt IS NULL
-        ORDER BY r.id ASC
+          AND r.verificationResolvedAt >= :since
+        ORDER BY r.verificationResolvedAt DESC
         """)
     List<Registration> findUnconfirmedPassCards(
             @Param("userId") Long userId,
-            @Param("status") RegistrationVerificationStatus status);
+            @Param("status") RegistrationVerificationStatus status,
+            @Param("since") LocalDateTime since);
 
     // 보관함; 승인된 합격카드 (승인 시점 내림차순)
     @Query("""
@@ -338,4 +340,18 @@ public interface RegistrationRepository extends JpaRepository<Registration, Long
                OR r.verificationStatus = org.sopt.haphap.domain.registration.domain.RegistrationVerificationStatus.APPROVED)
         """)
     List<MyRegistrationRowProjection> findValidRegistrationRowsByUserId(@Param("userId") Long userId);
+
+    // 마이페이지 요약: 최근 7일 이내 승인된 합격카드 ID 목록
+    @Query("""
+        SELECT r.id FROM Registration r
+        WHERE r.user.id = :userId
+          AND r.verificationStatus = :status
+          AND r.verificationResolvedAt >= :since
+        ORDER BY r.verificationResolvedAt DESC
+        """)
+    List<Long> findRecentApprovedPassCardIds(
+            @Param("userId") Long userId,
+            @Param("status") RegistrationVerificationStatus status,
+            @Param("since") LocalDateTime since);
+
 }
