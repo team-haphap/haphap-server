@@ -9,7 +9,6 @@ public record PassCardArchiveItemResponse(
         String companyLogoImageUrl,
         String title,
         String category,
-        String status,    //항상 pass
         LocalDateTime confirmedAt
 ) {
     public static PassCardArchiveItemResponse from(Registration registration, String calendarLogoUrl) {
@@ -19,7 +18,6 @@ public record PassCardArchiveItemResponse(
                 calendarLogoUrl,
                 registration.getPosting().getTitle(),
                 registration.getPosting().getCategory().getName(),
-                "PASS",
                 registration.getPassCardConfirmedAt()
         );
     }

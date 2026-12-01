@@ -34,9 +34,10 @@ public interface MyPageSummaryApiDocs {
                                         },
                                         "passCertification": {
                                           "rejectedCount": 2,
-                                          "approvedCount": 0
+                                          "approvedCount": 3
                                         },
-                                        "hasUpcomingAnnouncement": true
+                                        "hasUpcomingAnnouncement": true,
+                                        "recentPassCardIds": [42, 37]
                                       }
                                     }
                                     """))),
@@ -53,11 +54,12 @@ public interface MyPageSummaryApiDocs {
     })
     @Operation(summary = "[마이페이지] 요약 정보 조회",
             description = """
-                    마이페이지 상단에 노출할 회원 정보, 합격 인증 건수, 이번 주 발표 예상 여부를 반환합니다.
+                    마이페이지 상단에 노출할 회원 정보, 합격 인증 건수, 이번 주 발표 예상 여부, 최근 승인 합격카드를 반환합니다.
                     - member.nickname: 익명 닉네임 (예: 익명의 조르디)
                     - member.profileImageUrl: 프로필 이미지가 없으면 null
                     - passCertification: 내가 합격으로 등록한 결과 중 인증 승인/반려 건수. 승인 대기 중인 건은 포함하지 않습니다.
                     - hasUpcomingAnnouncement: 이번 주(월~일, 이미 지난 요일 포함)에 발표가 예상되는 전형이 있는 공고가 하나라도 있으면 true (전체 공고 기준)
+                    - recentPassCardIds: 최근 7일 이내 승인된 합격카드의 registrationId 목록 (승인 시점 내림차순). 없으면 빈 배열.
                     """)
     ResponseEntity<SuccessResponse<MyPageSummaryResponse>> getSummary(
             @Parameter(hidden = true) @AuthenticationPrincipal Long userId);
