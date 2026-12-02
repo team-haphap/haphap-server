@@ -370,4 +370,18 @@ public interface RegistrationRepository extends JpaRepository<Registration, Long
             @Param("status") RegistrationVerificationStatus status,
             @Param("since") LocalDateTime since);
 
+    // 7일 넘은 미확인 합격카드 존재 여부
+    @Query("""
+        SELECT CASE WHEN COUNT(r) > 0 THEN true ELSE false END
+        FROM Registration r
+        WHERE r.user.id = :userId
+          AND r.verificationStatus = :status
+          AND r.passCardConfirmedAt IS NULL
+          AND r.verificationResolvedAt < :since
+        """)
+    boolean existsExpiredUnconfirmedPassCards(
+            @Param("userId") Long userId,
+            @Param("status") RegistrationVerificationStatus status,
+            @Param("since") LocalDateTime since);
+
 }
