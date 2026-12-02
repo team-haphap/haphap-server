@@ -32,16 +32,27 @@ public class CurrentStageResolver {
 
     // 현재 진행 여부
     public String resolveCurrentState(Long postingId) {
-        Posting posting = findPosting(postingId);
-        if (posting.isClosed()) {
-            return "마감";
+        return resolveCurrentStageState(findPosting(postingId)).label();
+    }
+
+    // 공고 상세용: [현재 전형] 표시 문구와 그 전형 id(실시간 제보 필터용)를 전형 목록 한 번 조회로 함께 계산.
+    // currentStage가 없으면 stageId는 null
+    public CurrentStageState resolveCurrentStageState(Posting posting) {
+        PostingStage current = posting.getCurrentStage();
+        if (current == null) {
+            return new CurrentStageState("진행 예정", null);
         }
 
-        if (posting.getCurrentStage() == null) {
-            return "진행 예정";
+        // 마감은 최종합격 확정 이후에만 되므로(Posting.isClosed) 이 분기 안에서만 판단하면 된다
+        if (isFinalPassConfirmed(current)) {
+            return new CurrentStageState(posting.isClosed() ? "마감" : current.getName() + " 진행 중", current.getId());
         }
-        return resolveCurrentStageNames(List.of(posting)).get(posting.getId()) + " 진행 중";
+        return previousStage(postingStageRepository.findFlatByPostingIds(List.of(posting.getId())), current)
+                .map(previous -> new CurrentStageState(previous.getName() + " 진행 중", previous.getStageId()))
+                .orElseGet(() -> new CurrentStageState(current.getName() + " 진행 중", current.getId()));
     }
+
+    public record CurrentStageState(String label, Long stageId) {}
 
     public String resolveCurrentStageName(Long postingId) {
         Posting posting = findPosting(postingId);

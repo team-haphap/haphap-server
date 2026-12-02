@@ -33,11 +33,15 @@ public class RegistrationQueryService {
         return new ParticipantSummary(count, participants);
     }
 
-    // 실시간 제보: 날짜가 바뀌면 사라지도록 오늘(KST 자정~) 제보만
-    public List<RegistrationFeed> getRecentFeeds(Long postingId, int limit) {
+    // 실시간 제보: 화면 [현재 전형]의 제보 중 날짜가 바뀌면 사라지도록 오늘(KST 자정~) 제보만.
+    // 현재 전형이 없으면(시작 전 공고) 보여줄 제보가 없다
+    public List<RegistrationFeed> getRecentFeeds(Long postingId, Long currentStageId, int limit) {
+        if (currentStageId == null) {
+            return List.of();
+        }
         LocalDateTime startOfDay = LocalDate.now().atStartOfDay();
         return registrationRepository
-                .findRecentFeeds(postingId, startOfDay, startOfDay.plusDays(1), PageRequest.of(0, limit))
+                .findRecentFeeds(postingId, currentStageId, startOfDay, startOfDay.plusDays(1), PageRequest.of(0, limit))
                 .stream()
                 .map(f -> new RegistrationFeed(f.getRegistrationId(),f.getStage(), f.getNickName(), f.getStatus(),f.getFeedCreatedAt()))
                 .toList();

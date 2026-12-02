@@ -48,10 +48,11 @@ public class PostingDetailService {
         }
         homePopularViewTracker.record(postingId);
 
-        // currentState 계산 (집계 테이블 재사용)
-        String currentState = currentStageResolver.resolveCurrentState(postingId);
+        // currentState 계산 + 실시간 제보는 같은 [현재 전형] 기준
+        var currentStage = currentStageResolver.resolveCurrentStageState(posting);
+        String currentState = currentStage.label();
         var summary = registrationQueryService.getParticipantSummary(postingId, PROFILE_LIMIT);
-        var feeds = registrationQueryService.getRecentFeeds(postingId, FEED_LIMIT);
+        var feeds = registrationQueryService.getRecentFeeds(postingId, currentStage.stageId(), FEED_LIMIT);
 
         List<PostingDetailResponse.ParticipantProfile> profileImages = summary.participants().stream()
                 .map(p -> new PostingDetailResponse.ParticipantProfile(p.userId(), p.profileImageUrl()))
