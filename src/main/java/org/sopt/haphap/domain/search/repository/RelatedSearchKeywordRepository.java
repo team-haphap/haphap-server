@@ -14,7 +14,7 @@ public interface RelatedSearchKeywordRepository extends JpaRepository<RelatedSea
     SELECT k.id AS id, k.keyword AS keyword
     FROM related_search_keyword k
     WHERE k.is_active = true
-      AND REPLACE(LOWER(k.keyword), ' ', '') LIKE CONCAT('%', :normalized, '%')
+      AND REPLACE(LOWER(k.keyword), ' ', '') LIKE CONCAT('%', :normalized, '%') ESCAPE '\\'
     """, nativeQuery = true)
     List<RelatedSearchKeywordProjection> searchByNormalizedContaining(@Param("normalized") String normalized);
 

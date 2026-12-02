@@ -24,4 +24,12 @@ public final class SearchTextNormalizer {
                 .distinct()
                 .toList();
     }
+
+    /* SQL LIKE 와일드카드 문자 이스케이프 */
+    public static String escapeLike(String text) {
+        if (text == null) return "";
+        return text.replace("\\", "\\\\")
+                   .replace("%", "\\%")
+                   .replace("_", "\\_");
+    }
 }

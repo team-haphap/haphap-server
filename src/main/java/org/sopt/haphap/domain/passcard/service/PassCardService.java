@@ -42,7 +42,12 @@ public class PassCardService {
                 .findUnconfirmedPassCards(userId, APPROVED, since).stream()
                 .map(PassCardResponse::from)
                 .toList();
-        return UnconfirmedPassCardListResponse.from(cards);
+
+        // 7일 넘은 미확인 합격카드 존재 여부 (클라이언트 보관함 이동 분기용)
+        boolean hasExpired = registrationRepository
+                .existsExpiredUnconfirmedPassCards(userId, APPROVED, since);
+
+        return UnconfirmedPassCardListResponse.of(cards, hasExpired);
     }
 
     /* 마이페이지 > 합격 카드 보관함 */
