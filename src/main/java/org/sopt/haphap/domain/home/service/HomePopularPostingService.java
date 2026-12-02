@@ -55,6 +55,8 @@ public class HomePopularPostingService {
         List<Posting> postings = candidateIds.stream()
                 .map(agg::posting)
                 .filter(Objects::nonNull)
+                // 캐시는 정각 갱신 시점의 카테고리 기준이라, 그 사이 카테고리를 옮긴 공고는 현재 카테고리로 다시 거른다
+                .filter(posting -> categories == null || categories.contains(posting.getCategory().getName()))
                 .sorted(Comparator
                         .comparingDouble((Posting posting) -> scoreByPostingId.get(posting.getId())).reversed()
                         .thenComparing(Posting::getTitle, PopularPostingTitleTieBreaker.COMPARATOR))
