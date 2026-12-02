@@ -126,17 +126,21 @@ public interface RegistrationRepository extends JpaRepository<Registration, Long
     """)
     int anonymizeAllByUserId(@Param("userId") Long userId);
 
-    // 실시간 제보 30개 (registrations)( updatedAt 최신순, 수정 포함.)
+    // 실시간 제보 30개 (registrations)( updatedAt 최신순, 수정 포함.) 오늘(자정~) 올라온/수정된 제보만
     @Query("""
     SELECT r.id AS registrationId, s.name AS stage, u.anonymousName AS nickName, r.result AS status, r.updatedAt AS feedCreatedAt
     FROM Registration r
     JOIN r.stage s
     JOIN r.user u
     WHERE r.posting.id = :postingId
+      AND r.updatedAt >= :startOfDay AND r.updatedAt < :startOfTomorrow
       AND u.withdrawalStatus = org.sopt.haphap.domain.user.entity.WithdrawalStatus.ACTIVE
     ORDER BY r.updatedAt DESC
     """)
-    List<RegistrationFeedProjection> findRecentFeeds(@Param("postingId") Long postingId, Pageable pageable);
+    List<RegistrationFeedProjection> findRecentFeeds(@Param("postingId") Long postingId,
+                                                     @Param("startOfDay") LocalDateTime startOfDay,
+                                                     @Param("startOfTomorrow") LocalDateTime startOfTomorrow,
+                                                     Pageable pageable);
 
     // 캘린더 참여인원: 공고의 모든 전형 통틀어 상태 등록한 유저 수 (result 무관, 중복 제거)
     @Query("""

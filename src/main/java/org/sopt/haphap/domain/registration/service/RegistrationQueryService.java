@@ -1,5 +1,6 @@
 package org.sopt.haphap.domain.registration.service;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
@@ -32,10 +33,11 @@ public class RegistrationQueryService {
         return new ParticipantSummary(count, participants);
     }
 
-    // 실시간 제보
+    // 실시간 제보: 날짜가 바뀌면 사라지도록 오늘(KST 자정~) 제보만
     public List<RegistrationFeed> getRecentFeeds(Long postingId, int limit) {
+        LocalDateTime startOfDay = LocalDate.now().atStartOfDay();
         return registrationRepository
-                .findRecentFeeds(postingId, PageRequest.of(0, limit))
+                .findRecentFeeds(postingId, startOfDay, startOfDay.plusDays(1), PageRequest.of(0, limit))
                 .stream()
                 .map(f -> new RegistrationFeed(f.getRegistrationId(),f.getStage(), f.getNickName(), f.getStatus(),f.getFeedCreatedAt()))
                 .toList();
