@@ -7,14 +7,11 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
-import org.sopt.haphap.domain.posting.code.PostingErrorCode;
 import org.sopt.haphap.domain.posting.domain.Posting;
 import org.sopt.haphap.domain.posting.domain.PostingStage;
 import org.sopt.haphap.domain.posting.domain.StageType;
 import org.sopt.haphap.domain.posting.dto.projection.PostingStageFlatProjection;
-import org.sopt.haphap.domain.posting.repository.PostingRepository;
 import org.sopt.haphap.domain.posting.repository.PostingStageRepository;
-import org.sopt.haphap.global.exception.CustomException;
 import org.springframework.stereotype.Component;
 
 // 현재 진행 전형 판정을 담당 (재사용). Posting.currentStage/isClosed() 기반 신정책.
@@ -27,13 +24,7 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class CurrentStageResolver {
 
-    private final PostingRepository postingRepository;
     private final PostingStageRepository postingStageRepository;
-
-    // 현재 진행 여부
-    public String resolveCurrentState(Long postingId) {
-        return resolveCurrentStageState(findPosting(postingId)).label();
-    }
 
     // 공고 상세용: [현재 전형] 표시 문구와 그 전형 id(실시간 제보 필터용)를 전형 목록 한 번 조회로 함께 계산.
     // currentStage가 없으면 stageId는 null
@@ -53,15 +44,6 @@ public class CurrentStageResolver {
     }
 
     public record CurrentStageState(String label, Long stageId) {}
-
-    public String resolveCurrentStageName(Long postingId) {
-        Posting posting = findPosting(postingId);
-        if (posting.isClosed()) {
-            return null;   // 마감 → 알람 없음
-        }
-
-        return resolveCurrentStageNames(List.of(posting)).get(posting.getId());
-    }
 
     // 공고별 화면용 [현재 전형]명. 전형 목록은 쿼리 한 번으로 가져오고, currentStage가 없는 공고는 결과에 없다.
     public Map<Long, String> resolveCurrentStageNames(List<Posting> postings) {
@@ -110,10 +92,5 @@ public class CurrentStageResolver {
         return stages.stream()
                 .filter(stage -> stage.getOrderIndex() < current.getOrderIndex())
                 .max(Comparator.comparingInt(PostingStageFlatProjection::getOrderIndex));
-    }
-
-    private Posting findPosting(Long postingId) {
-        return postingRepository.findById(postingId)
-                .orElseThrow(() -> new CustomException(PostingErrorCode.POSTING_NOT_FOUND));
     }
 }
