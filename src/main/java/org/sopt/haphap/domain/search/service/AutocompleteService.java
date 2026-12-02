@@ -3,6 +3,8 @@ package org.sopt.haphap.domain.search.service;
 import java.text.Collator;
 import java.util.*;
 import java.util.regex.Pattern;
+import java.util.Set;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import lombok.RequiredArgsConstructor;
@@ -82,6 +84,11 @@ public class AutocompleteService {
             return List.of();
         }
 
+        // AND 매칭(all) 결과 ID 수집 — 정렬 시 우선
+        Set<Long> fullMatchIds = result.all().stream()
+                .map(PostingSearchHit::postingId)
+                .collect(Collectors.toSet());
+
         Map<Long, Long> registeredAt = new HashMap<>();
         hits.forEach(h -> registeredAt.putIfAbsent(h.postingId(), h.registeredAtEpoch()));
 
@@ -91,7 +98,8 @@ public class AutocompleteService {
         String normalizedKeyword = SearchTextNormalizer.normalize(keyword);
 
         Comparator<PostingAutocompleteProjection> order = Comparator
-                .comparing((PostingAutocompleteProjection p) -> !isExact(p, normalizedKeyword))
+                .comparing((PostingAutocompleteProjection p) -> !fullMatchIds.contains(p.getId()))  // AND 매칭 우선
+                .thenComparing(p -> !isExact(p, normalizedKeyword))
                 .thenComparing(PostingAutocompleteProjection::getCompanyName, KOREAN)
                 .thenComparing(PostingAutocompleteProjection::getTitle, KOREAN)
                 .thenComparing(p -> registeredAt.getOrDefault(p.getId(), 0L), Comparator.reverseOrder())
@@ -130,7 +138,8 @@ public class AutocompleteService {
         // 입력값 + 동의어 그룹 전체로 후보 수집 (중복은 id로 제거)
         Map<Long, RelatedSearchKeywordProjection> candidates = new LinkedHashMap<>();
         for (String alternative : termExpander.wholeAlternatives(keyword)) {
-            relatedSearchKeywordRepository.searchByNormalizedContaining(alternative)
+            String escaped = SearchTextNormalizer.escapeLike(alternative);
+            relatedSearchKeywordRepository.searchByNormalizedContaining(escaped)
                     .forEach(k -> candidates.putIfAbsent(k.getId(), k));
         }
         if (candidates.isEmpty()) {
