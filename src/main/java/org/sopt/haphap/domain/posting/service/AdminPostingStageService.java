@@ -5,6 +5,7 @@ import lombok.RequiredArgsConstructor;
 import org.sopt.haphap.domain.posting.code.PostingErrorCode;
 import org.sopt.haphap.domain.posting.domain.Posting;
 import org.sopt.haphap.domain.posting.domain.PostingStage;
+import org.sopt.haphap.domain.posting.domain.StageType;
 import org.sopt.haphap.domain.posting.dto.request.PostingStageCreateRequest;
 import org.sopt.haphap.domain.posting.dto.response.PostingStageAdminResponse;
 import org.sopt.haphap.domain.posting.repository.PostingRepository;
@@ -28,7 +29,9 @@ public class AdminPostingStageService {
         if (postingStageRepository.existsByPostingIdAndOrderIndex(postingId, request.orderIndex())) {
             throw new CustomException(PostingErrorCode.DUPLICATE_STAGE_ORDER);
         }
-        if (postingStageRepository.existsByPostingIdAndStageType(postingId, request.stageType())) {
+        // 정책 판정(마감·전형 이동)에 쓰이는 건 최종합격뿐이라 최종합격만 공고당 하나로 제한. 나머지 유형은 중복 허용
+        if (request.stageType() == StageType.FINAL_PASS
+                && postingStageRepository.existsByPostingIdAndStageType(postingId, StageType.FINAL_PASS)) {
             throw new CustomException(PostingErrorCode.DUPLICATE_STAGE_TYPE);
         }
         PostingStage stage = postingStageRepository.save(PostingStage.create(
