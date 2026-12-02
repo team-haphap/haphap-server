@@ -18,7 +18,7 @@ public enum PostingErrorCode implements ErrorResultCode {
     DUPLICATE_CATEGORY_NAME(HttpStatus.CONFLICT, "이미 존재하는 카테고리명입니다."),
     DUPLICATE_COMPANY_NAME(HttpStatus.CONFLICT, "이미 존재하는 회사명입니다."),
     DUPLICATE_STAGE_ORDER(HttpStatus.CONFLICT, "이미 존재하는 전형 순서입니다."),
-    DUPLICATE_STAGE_TYPE(HttpStatus.CONFLICT, "이미 존재하는 전형 유형입니다.");
+    DUPLICATE_STAGE_TYPE(HttpStatus.CONFLICT, "최종합격 전형은 공고당 하나만 등록할 수 있습니다.");
 
     private final HttpStatus status;
     private final String message;

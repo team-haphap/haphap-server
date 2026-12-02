@@ -16,7 +16,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * 홈 [최근 조회한 공고]: 최대 10개, 30일 이내 조회분만, 마감된 공고도 노출.
- * D-day는 currentStage 자신이 아니라 다음 전형(next) 기준 — [내 지원]과 동일한 규칙.
+ * D-day는 [내 지원]·공고 리스트와 같은 규칙(HomeCardAssembler) — 현재 전형의 다음 전형 기준.
  */
 @Service
 @RequiredArgsConstructor

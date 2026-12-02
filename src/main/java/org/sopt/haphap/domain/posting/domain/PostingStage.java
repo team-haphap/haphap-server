@@ -85,7 +85,7 @@ public class PostingStage {
         }
     }
 
-    // 이 전형이 현재 전형이 된 시각 기록 (신정책 최소 시차 기산점)
+    // 이 전형이 현재 전형이 된 시각 기록 (최종합격은 승인 시각, null이면 아직 승인 전 — CurrentStageMover)
     public void markMoved(LocalDateTime movedAt) {
         this.movedAt = movedAt;
     }

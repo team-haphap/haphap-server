@@ -45,7 +45,7 @@ public interface HomeApiDocs {
             description = """
                     최근 활동(등록/합격 승인) 순으로 최대 3건을 반환합니다. 마감된 공고는 제외합니다.
                     합격을 등록했지만 운영진 승인이 아직 안 된 경우는 등록한 결과가 없는 것으로 취급합니다.
-                    dDayLabel은 현재 진행 중인 전형이 아니라 다음 전형 발표 예상일 기준입니다.
+                    dDayLabel은 현재 전형의 다음 전형 발표 예상일 기준입니다(첫 전형 결과가 승인되기 전에는 첫 전형 기준).
                     """)
     ResponseEntity<SuccessResponse<MyApplicationListResponse>> getMyApplications(
             @Parameter(hidden = true) @AuthenticationPrincipal Long userId);
@@ -76,7 +76,7 @@ public interface HomeApiDocs {
             description = """
                     최근 조회한 순으로 최대 10건을 반환합니다(30일 이내 조회분만). 마감된 공고도 노출하되,
                     이 경우 nextStage는 null, dDayLabel은 "마감"으로 내려갑니다.
-                    dDayLabel은 현재 진행 중인 전형이 아니라 다음 전형 발표 예상일 기준입니다.
+                    dDayLabel은 현재 전형의 다음 전형 발표 예상일 기준입니다(첫 전형 결과가 승인되기 전에는 첫 전형 기준).
                     """)
     ResponseEntity<SuccessResponse<RecentViewListResponse>> getRecentViews(
             @Parameter(hidden = true) @AuthenticationPrincipal Long userId);
@@ -95,7 +95,7 @@ public interface HomeApiDocs {
                                             "postingId": 12,
                                             "companyName": "토스",
                                             "title": "2026 상반기 신입 공채",
-                                            "category": "개발/데이터"add,
+                                            "category": "개발/데이터",
                                             "nextStage": "1차 면접",
                                             "dDayLabel": "D-3",
                                             "logoImageUrl": "https://.../toss.png"
@@ -116,6 +116,7 @@ public interface HomeApiDocs {
                     category는 콤마로 구분해 복수 선택 가능하며, 생략하면 [전체]로 간주합니다.
                     조회수 동점이면 공고명 가나다순(숫자 → 한글 → 영문 → 그 외)으로 정렬합니다.
                     마감된 공고도 노출 대상이며, 이 경우 nextStage는 null, dDayLabel은 "마감"으로 내려갑니다.
+                    nextStage/dDayLabel은 [최근 조회한 공고]와 같은 기준입니다.
                     직전 시간대에 조회 데이터가 전혀 없으면 직전에 갱신된 목록을 그대로 유지합니다(빈 상태 노출 방지).
                     """)
     ResponseEntity<SuccessResponse<RecentViewListResponse>> getPopularPostings(
