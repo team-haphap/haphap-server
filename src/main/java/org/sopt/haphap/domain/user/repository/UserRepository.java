@@ -42,4 +42,11 @@ public interface UserRepository extends JpaRepository<User, Long> {
     List<Long> findIdsForUnlinkRetry(@Param("status") WithdrawalStatus status,
                                      @Param("before") LocalDateTime before,
                                      Pageable pageable);
+
+    @Query("""
+    SELECT u.anonymousName FROM User u
+    WHERE u.anonymousName IN :names
+      AND u.withdrawalStatus = org.sopt.haphap.domain.user.entity.WithdrawalStatus.ACTIVE
+    """)
+    List<String> findActiveAnonymousNamesIn(@Param("names") List<String> names);
 }
