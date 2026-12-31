@@ -20,6 +20,7 @@ import org.sopt.haphap.domain.registration.dto.response.PassCardResponse;
 import org.sopt.haphap.domain.registration.repository.RegistrationRepository;
 import org.sopt.haphap.global.exception.CustomException;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -35,11 +36,11 @@ public class PassCardService {
     private final RegistrationRepository registrationRepository;
     private final CompanyImageRepository companyImageRepository;
 
-    /* 앱 실행 시: 최근 7일 이내 승인되었으나 아직 확인하지 않은 합격카드 */
+    /* 앱 실행 시: 최근 7일 이내 승인되었으나 아직 확인하지 않은 합격카드 중 가장 최근 1건 */
     public UnconfirmedPassCardListResponse getUnconfirmedPassCards(Long userId) {
         LocalDateTime since = LocalDateTime.now().minusDays(UNCONFIRMED_CARD_DAYS);
         List<PassCardResponse> cards = registrationRepository
-                .findUnconfirmedPassCards(userId, APPROVED, since).stream()
+                .findUnconfirmedPassCards(userId, APPROVED, since, PageRequest.of(0, 1)).stream()
                 .map(PassCardResponse::from)
                 .toList();
 
