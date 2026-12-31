@@ -232,7 +232,8 @@ public interface RegistrationRepository extends JpaRepository<Registration, Long
     List<Registration> findUnconfirmedPassCards(
             @Param("userId") Long userId,
             @Param("status") RegistrationVerificationStatus status,
-            @Param("since") LocalDateTime since);
+            @Param("since") LocalDateTime since,
+            Pageable pageable);
 
     // 보관함; 승인된 합격카드 (승인 시점 내림차순)
     @Query("""

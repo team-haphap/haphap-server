@@ -23,6 +23,7 @@ import java.util.UUID;
 public class User extends BaseEntity {
 
     private static final String WITHDRAWN_DISPLAY_NAME = "탈퇴한 사용자";
+    public static final String DEFAULT_APPLE_NAME = "애플 사용자";
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
