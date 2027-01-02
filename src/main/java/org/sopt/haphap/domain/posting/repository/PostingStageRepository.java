@@ -60,11 +60,12 @@ public interface PostingStageRepository extends JpaRepository<PostingStage, Long
     SELECT s.posting.id AS postingId, s.id AS stageId,
            s.name AS stageName, s.expectedScore AS expectedScore,
            s.expectedAnnouncementDate AS expectedAnnouncementDate,
-           p.title AS title, c.name AS companyName, ci.imageUrl AS logoImageUrl,
-           s.orderIndex AS orderIndex
+           p.title AS title, c.name AS companyName, cat.name AS categoryName,
+           ci.imageUrl AS logoImageUrl, s.orderIndex AS orderIndex
     FROM PostingStage s
     JOIN s.posting p
     JOIN p.company c
+    JOIN p.category cat
     LEFT JOIN CompanyImage ci ON ci.company = c AND ci.type = :imageType
     WHERE s.expectedAnnouncementDate = :date
     """)

@@ -30,7 +30,9 @@ public interface CalendarApiDocs {
                                 "postings": [
                                   {
                                     "postingId": 12,
-                                    "title": "토스 2026 상반기 신입 공채",
+                                    "companyName": "토스",
+                                    "title": "2026 상반기 신입 공채",
+                                    "categoryName": "개발/데이터",
                                     "stageName": "1차 서류",
                                     "likelihood": "HIGH",
                                     "participantCount": 34,
