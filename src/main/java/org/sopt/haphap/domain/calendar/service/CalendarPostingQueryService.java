@@ -70,10 +70,11 @@ public class CalendarPostingQueryService {
 
     private CalendarPostingCardResponse toCard(PostingStageCalendarProjection stage,
                                                Map<Long, Long> participantCountByPostingId) {
-        String displayTitle = stage.getCompanyName() + " " + stage.getTitle();
         return CalendarPostingCardResponse.of(
                 stage.getPostingId(),
-                displayTitle,
+                stage.getCompanyName(),
+                stage.getTitle(),
+                stage.getCategoryName(),
                 stage.getStageName(),
                 AnnouncementLikelihood.from(stage.getExpectedScore()),
                 participantCountByPostingId.getOrDefault(stage.getPostingId(), 0L),

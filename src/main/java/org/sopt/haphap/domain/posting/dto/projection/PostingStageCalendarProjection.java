@@ -10,6 +10,7 @@ public interface PostingStageCalendarProjection {
     LocalDate getExpectedAnnouncementDate();
     String getTitle();
     String getCompanyName();
+    String getCategoryName();
     String getLogoImageUrl();
     int getOrderIndex();
 }

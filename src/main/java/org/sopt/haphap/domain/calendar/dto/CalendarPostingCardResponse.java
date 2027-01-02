@@ -4,7 +4,9 @@ import org.sopt.haphap.domain.posting.domain.AnnouncementLikelihood;
 
 public record CalendarPostingCardResponse (
         Long postingId,
+        String companyName,
         String title,
+        String categoryName,
         String stageName,
         AnnouncementLikelihood likelihood,
         long participantCount,
@@ -12,7 +14,9 @@ public record CalendarPostingCardResponse (
 ) {
     public static CalendarPostingCardResponse of(
             Long postingId,
+            String companyName,
             String title,
+            String categoryName,
             String stageName,
             AnnouncementLikelihood likelihood,
             long participantCount,
@@ -20,7 +24,9 @@ public record CalendarPostingCardResponse (
     ) {
         return new CalendarPostingCardResponse(
                 postingId,
+                companyName,
                 title,
+                categoryName,
                 stageName,
                 likelihood,
                 participantCount,
